@@ -1,8 +1,7 @@
 # AQ-Libraries — React (@AQ/react-components)
 
-See root `CLAUDE.md` for overall repo context and the documentation rules. What the package guarantees (rules `RCT-n`) is in [docs/LIBRARIES.md](../docs/LIBRARIES.md).
+See root `CLAUDE.md` for overall repo context and the documentation rules (LIBRARIES.md, rule tags `RCT-n`). What the package guarantees (rules `RCT-n`) is in [docs/LIBRARIES.md](../docs/LIBRARIES.md).
 
-**Changing the package means updating `docs/LIBRARIES.md` in the same piece of work**, then running `pwsh ../scripts/docs-sync.ps1 -Check`.
 
 ## Package Identity
 
@@ -36,19 +35,17 @@ react/src/
 ## Dependency Rules (Critical)
 
 - **Only** `typescript` and `@types/*` in `devDependencies`.
-- All runtime deps (React, Mantine, TanStack Query, dayjs, Tabler icons) are **peer dependencies** — consumers must install them.
+- All runtime deps (React ≥19, Mantine ≥8, TanStack Query ≥5, dayjs ≥1, Tabler icons ≥3) are **peer dependencies** — consumers must install them. A dependency that bundles React or Mantine transitively is a peer dep too.
 - This prevents duplicate module instances (React context, MantineProvider) in the consuming app.
 - Never add a runtime dependency to `dependencies` — always `peerDependencies`.
 
 ## Key Rules
 
 - **No build step**: the library is consumed as raw TypeScript source. Don't add a compilation/bundle step without discussion.
-- **Peer dep versions**: React ≥19, Mantine ≥8, TanStack Query ≥5, dayjs ≥1, Tabler icons ≥3.
 - **TypeScript strict**: no `any`. Types must align with what ELS web and mobile expect.
 - **Exports**: always re-export new components through the nearest `index.ts` barrel and up to `src/index.ts`.
-- **Test in ELS context**: changes here affect ELS web SSR. Test against ELS web before considering a change complete.
-- **No duplicate React/Mantine**: if you add a dependency that includes React or Mantine as a transitive dep, make it a peer dep instead.
-- **Rule tags**: a guarantee a caller can rely on gets a rule in `docs/LIBRARIES.md` and a `// RULE RCT-n` comment on the enforcing line. `scripts/docs-sync.ps1` fails when `package.json` gains a runtime `dependencies` entry.
+- **Test in ELS context** (root `CLAUDE.md`): changes here affect ELS web SSR.
+- `scripts/docs-sync.ps1` fails when `package.json` gains a runtime `dependencies` entry.
 
 ## Adding a New Component
 
@@ -56,7 +53,7 @@ react/src/
 2. Export from a local `index.ts` inside that folder.
 3. Re-export from `src/mantine/index.ts`.
 4. Re-export from `src/index.ts`.
-5. Verify ELS web still builds: `npm run build --workspace=@els/web`.
+5. Verify ELS web still builds (`npm run build` in `ELS/frontend/web`).
 
 ## Localization (`AQLocaleProvider`)
 
