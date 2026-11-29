@@ -26,16 +26,9 @@ What each library does and guarantees is in [docs/LIBRARIES.md](docs/LIBRARIES.m
 
 ## Quick Commands
 
-### .NET (run from `dotnet/` directory)
+### .NET
 
-```bash
-dotnet restore AQ.sln
-dotnet format AQ.sln                  # required by CI, will fix most violations
-dotnet build AQ.sln
-dotnet test AQ.sln
-dotnet test AQ.sln --filter "FullyQualifiedName~MyNamespace.MyClass.MyMethod"
-dotnet pack AQ.sln --configuration Release
-```
+Commands: [dotnet/CLAUDE.md](dotnet/CLAUDE.md) (run from `dotnet/`).
 
 ### React (run from `react/` directory)
 
@@ -83,25 +76,16 @@ When you change, replace or revert an existing implementation — or the user re
 ## CI/CD & Code Quality
 
 The repository enforces:
-- Code formatting via `dotnet format` (required, unformatted code is rejected)
+- Code formatting via `dotnet format` (unformatted code is rejected)
 - Full test suite must pass (Release configuration)
 - `docs-sync.ps1 -Check` must pass
 - Package metadata validation
 - Merge conflict detection
 - No direct merges from main/master to main/master branches
 
-Run before pushing:
-```bash
-cd dotnet/
-dotnet format AQ.sln
-dotnet build AQ.sln --configuration Release
-dotnet test AQ.sln --configuration Release
-```
+Before pushing: `dotnet format`, then build and test in Release (commands in [dotnet/CLAUDE.md](dotnet/CLAUDE.md)).
 
 ## Project Assumptions
 
-- **Implicit Usings** and **Nullable Reference Types** are enabled in all projects; handle nullability explicitly.
-- **Central package management**: versions live in `dotnet/Directory.Packages.props`, target framework is `net10.0` (set in `dotnet/Directory.Build.props`).
-- **No service abstractions for data**: handlers fetch what they need from the DbContext directly.
-- **Type safety over runtime strings**: use generic constraints and `typeof(T).Name`, not manual type-name constants.
+- Implicit usings and nullable reference types are on in all .NET projects (details in `dotnet/CLAUDE.md`).
 - **No app knowledge**: no app branding, no app table names, no app claim names in a shared library. If a library needs something app-specific, it takes it as an option or a type parameter.

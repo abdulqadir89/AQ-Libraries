@@ -1,8 +1,7 @@
 # AQ-Libraries — .NET
 
-See root `CLAUDE.md` for the documentation rules and CI. What each library guarantees is in [docs/LIBRARIES.md](../docs/LIBRARIES.md) — read the section of the library you are changing first.
+See root `CLAUDE.md` for the documentation rules (LIBRARIES.md, rule tags, `docs-sync.ps1`) and CI. What each library guarantees is in [docs/LIBRARIES.md](../docs/LIBRARIES.md) — read the section of the library you are changing first.
 
-**Changing a library here means updating `docs/LIBRARIES.md` in the same piece of work**, then running `pwsh ../scripts/docs-sync.ps1 -Check`.
 
 ## Solution & Projects
 
@@ -59,12 +58,10 @@ dotnet pack AQ.sln --configuration Release
 ## Key Rules
 
 - **Central package management**: all NuGet versions live in `Directory.Packages.props` — never set `Version=` in individual `.csproj` files.
-- **Target framework**: `net10.0`. Implicit usings + nullable reference types enabled globally.
-- **Formatting**: run `dotnet format AQ.sln` before every push; CI will reject unformatted code.
+- **Target framework**: `net10.0`. Implicit usings + nullable reference types enabled globally (`Directory.Build.props`).
 - **Tests**: xUnit + NSubstitute (mocking) + FluentAssertions. Mirror the source structure under `tests/`; name projects `AQ.[Library].Tests`.
 - **No service abstractions for data**: handlers fetch directly from `DbContext`, not through service wrappers.
 - **Type safety**: use `typeof(T).Name` for type discovery in the requirements system — never manual type strings.
-- **Rules and tags**: a guarantee a caller can rely on gets a rule in `docs/LIBRARIES.md` and a `// RULE XXX-n` comment on the enforcing line. Change the behaviour, change the rule.
 - **Provider-specific code stays out of the core**: `AQ.Utilities` has no EF provider dependency; SQL Server and PostgreSQL specifics live in the `AQ.EntityFramework.*` provider packages.
 - **Snapshot storage**: apps call `ApplyEntitySnapshots()` (one `EntitySnapshots` table, FK per snapshot type) instead of mapping each generated snapshot class; retention goes on `[Snapshottable(KeepLast, MaxAgeDays)]` and the app runs `SnapshotPruner` (`AddAqSnapshotPruning`) on its own schedule.
 - **Generated data writers**: snapshot classes and the members of `[VersionGroup]` classes come from `AQ.Generators`; do not hand-write what `[Snapshottable]` / `[VersionGroup]` / `[Taggable(typeof(Tag))]` generate (version-grouped and taggable classes are `partial`; the app owns the tag entity, which implements `ITag`, and calls `ApplyEntityTags<Tag>()` and enables the `Tags` pipeline step).
