@@ -29,14 +29,14 @@
   <!-- Identity packages -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
-    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.9.0" />
-    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.9.0" />
-    <PackageVersion Include="OpenIddict.Abstractions" Version="7.9.0" />
-    <PackageVersion Include="OpenIddict.Server" Version="7.9.0" />
-    <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.9.0" />
-    <PackageVersion Include="OpenIddict.Validation" Version="7.9.0" />
-    <PackageVersion Include="OpenIddict.Quartz" Version="7.9.0" />
-    <PackageVersion Include="MailKit" Version="4.18.1" />
+    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Abstractions" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Server" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Validation" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Quartz" Version="7.10.1" />
+    <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.15" />
   </ItemGroup>
@@ -45,10 +45,10 @@
     <PackageVersion Include="Microsoft.AspNetCore.Http" Version="2.2.2" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
-    <PackageVersion Include="ReverseMarkdown" Version="6.3.0" />
+    <PackageVersion Include="ReverseMarkdown" Version="6.3.1" />
     <PackageVersion Include="FastEndpoints" Version="8.3.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
     <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
