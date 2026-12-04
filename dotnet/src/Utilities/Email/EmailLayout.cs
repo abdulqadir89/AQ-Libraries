@@ -15,7 +15,8 @@ internal sealed record EmailLayoutContent(
     string? ButtonUrl = null,
     string? ButtonLabel = null,
     string? FallbackLinkText = null,
-    string? FinePrintHtml = null);
+    string? FinePrintHtml = null,
+    string? FooterReason = null);
 
 /// <summary>
 /// Branded, email-client-safe (table-based, inline CSS) shell shared by all templated emails.
@@ -100,10 +101,10 @@ internal static class EmailLayout
     }
 
     /// <summary>Plain-text footer lines matching the HTML footer.</summary>
-    public static string TextFooter(string appName, EmailBrandingOptions b, IStringLocalizer<EmailResource> localizer)
+    public static string TextFooter(string appName, EmailBrandingOptions b, IStringLocalizer<EmailResource> localizer, string? reasonOverride = null)
     {
         var lines = new List<string>();
-        if (Reason(b, localizer, appName) is { } reason)
+        if (Reason(b, localizer, appName, reasonOverride) is { } reason)
         {
             lines.Add(reason);
         }
@@ -125,9 +126,10 @@ internal static class EmailLayout
     }
 
     /// <summary>Raw (unencoded) footer reason: configured override, localized default, or null when hidden.</summary>
-    private static string? Reason(EmailBrandingOptions b, IStringLocalizer<EmailResource> localizer, string rawAppName)
+    private static string? Reason(EmailBrandingOptions b, IStringLocalizer<EmailResource> localizer, string rawAppName, string? reasonOverride = null)
     {
-        var template = b.FooterReason ?? localizer["Layout.Reason"].Value;
+        // a template's own reason (for example "you subscribed to news") wins over the generic one, but a configured override still wins over both
+        var template = b.FooterReason ?? reasonOverride ?? localizer["Layout.Reason"].Value;
         return string.IsNullOrWhiteSpace(template)
             ? null
             : string.Format(CultureInfo.InvariantCulture, template, rawAppName);
@@ -147,7 +149,7 @@ internal static class EmailLayout
     private static string Footer(EmailLayoutContent c, EmailBrandingOptions b, IStringLocalizer<EmailResource> localizer, string appName)
     {
         var parts = new List<string>();
-        if (Reason(b, localizer, c.AppName) is { } reason)
+        if (Reason(b, localizer, c.AppName, c.FooterReason) is { } reason)
         {
             parts.Add(WebUtility.HtmlEncode(reason));
         }

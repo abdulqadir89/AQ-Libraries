@@ -444,4 +444,91 @@ public class DefaultEmailTemplateServiceTests
         result.Subject.Should().Be("安全性提醒 - Test App");
         result.HtmlBody.Should().Contain("<html lang=\"zh-TW\">");
     }
+
+    [Fact]
+    public void BuildNewsDigestEmail_WithOnePost_UsesPostTitleInSubjectAndShowsButton()
+    {
+        var items = new[] { new NewsDigestItem("New biology questions", "200 questions added.", "https://example.com/news/bio") };
+
+        var result = _service.BuildNewsDigestEmail("user@example.com", items, "https://example.com/news/unsubscribe?token=t", null, "Test App");
+
+        result.Subject.Should().Be("Test App: New biology questions");
+        result.HtmlBody.Should().Contain("https://example.com/news/bio");
+        result.HtmlBody.Should().Contain("200 questions added.");
+        result.HtmlBody.Should().Contain("https://example.com/news/unsubscribe?token=t");
+        result.TextBody.Should().Contain("https://example.com/news/bio");
+        result.TextBody.Should().Contain("https://example.com/news/unsubscribe?token=t");
+    }
+
+    [Fact]
+    public void BuildNewsDigestEmail_WithSeveralPosts_ListsAllAndCountsInSubject()
+    {
+        var items = new[]
+        {
+            new NewsDigestItem("First", "One.", "https://example.com/news/1"),
+            new NewsDigestItem("Second", "Two.", "https://example.com/news/2")
+        };
+
+        var result = _service.BuildNewsDigestEmail("user@example.com", items, "https://example.com/u", null, "Test App");
+
+        result.Subject.Should().Be("Test App: 2 new updates");
+        result.HtmlBody.Should().Contain("https://example.com/news/1").And.Contain("https://example.com/news/2");
+    }
+
+    [Fact]
+    public void BuildNewsDigestEmail_EncodesPostText()
+    {
+        var items = new[] { new NewsDigestItem("<script>alert(1)</script>", "a & b", "https://example.com/news/x?a=1&b=2") };
+
+        var result = _service.BuildNewsDigestEmail("user@example.com", items, "https://example.com/u", null, "Test App");
+
+        result.HtmlBody.Should().NotContain("<script>alert(1)</script>");
+        result.HtmlBody.Should().Contain("&lt;script&gt;");
+        result.HtmlBody.Should().Contain("a &amp; b");
+    }
+
+    [Fact]
+    public void BuildNewsDigestEmail_WithOneClickUrl_AddsListUnsubscribeHeaders()
+    {
+        var items = new[] { new NewsDigestItem("T", "S", "https://example.com/news/t") };
+
+        var result = _service.BuildNewsDigestEmail("user@example.com", items, "https://example.com/u", "https://api.example.com/unsub?token=t", "Test App");
+
+        result.Headers.Should().NotBeNull();
+        result.Headers!["List-Unsubscribe"].Should().Be("<https://api.example.com/unsub?token=t>");
+        result.Headers["List-Unsubscribe-Post"].Should().Be("List-Unsubscribe=One-Click");
+    }
+
+    [Fact]
+    public void BuildNewsDigestEmail_WithoutOneClickUrl_HasNoHeaders()
+    {
+        var items = new[] { new NewsDigestItem("T", "S", "https://example.com/news/t") };
+
+        var result = _service.BuildNewsDigestEmail("user@example.com", items, "https://example.com/u", null, "Test App");
+
+        result.Headers.Should().BeNull();
+    }
+
+    [Fact]
+    public void BuildNewsDigestEmail_WithNoItems_Throws()
+    {
+        var act = () => _service.BuildNewsDigestEmail("user@example.com", [], "https://example.com/u", null, "Test App");
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void BuildNewsDigestEmail_WithZhTwCulture_UsesTraditionalChineseSubject()
+    {
+        var items = new[]
+        {
+            new NewsDigestItem("A", "a", "https://example.com/news/a"),
+            new NewsDigestItem("B", "b", "https://example.com/news/b")
+        };
+
+        var result = _service.BuildNewsDigestEmail("user@example.com", items, "https://example.com/u", null, "Test App", ZhTw);
+
+        result.Subject.Should().Be("Test App：2 則最新動態");
+        result.HtmlBody.Should().Contain("<html lang=\"zh-TW\">");
+    }
 }

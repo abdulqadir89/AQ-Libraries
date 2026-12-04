@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using AQ.Utilities.Email.Resources;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -135,5 +136,60 @@ public class DefaultEmailTemplateService(
         var subject = string.Format(CultureInfo.InvariantCulture, localizer["SecurityAlert.Subject"], appName);
 
         return new EmailMessage(toEmail, subject, htmlBody, textBody);
+    }
+
+    public EmailMessage BuildNewsDigestEmail(string toEmail, IReadOnlyList<NewsDigestItem> items, string unsubscribeUrl, string? oneClickUnsubscribeUrl, string appName, CultureInfo? culture = null)
+    {
+        if (items.Count == 0)
+        {
+            throw new ArgumentException("At least one item is required.", nameof(items));
+        }
+
+        using var _ = new CultureScope(culture);
+
+        var effectiveCulture = culture ?? CultureInfo.CurrentUICulture;
+        var encodedAppName = WebUtility.HtmlEncode(appName);
+
+        var heading = localizer["NewsDigest.Heading"];
+        var button = localizer["NewsDigest.Button"].Value;
+        var fallbackLink = localizer["NewsDigest.FallbackLink"].Value;
+
+        // Every text field is encoded here; the layout expects ready HTML.
+        var itemsHtml = new StringBuilder();
+        var itemsText = new StringBuilder();
+        foreach (var item in items)
+        {
+            var url = WebUtility.HtmlEncode(item.Url);
+            itemsHtml.Append($@"<br><br><a href=""{url}"" style=""color: {WebUtility.HtmlEncode(Branding.PrimaryColor)}; font-weight: bold; text-decoration: none;"">{WebUtility.HtmlEncode(item.Title)}</a><br>{WebUtility.HtmlEncode(item.Summary)}");
+            itemsText.Append("- ").Append(item.Title).Append('\n').Append("  ").Append(item.Summary).Append('\n').Append("  ").Append(item.Url).Append("\n\n");
+        }
+
+        var intro = string.Format(CultureInfo.InvariantCulture, localizer["NewsDigest.Intro"], encodedAppName) + itemsHtml;
+        var finePrint = string.Format(CultureInfo.InvariantCulture, localizer["NewsDigest.Unsubscribe"], WebUtility.HtmlEncode(unsubscribeUrl));
+
+        // A single post gets the usual call-to-action button; several posts link from their own titles.
+        var htmlBody = EmailLayout.Render(
+            new EmailLayoutContent(effectiveCulture.Name, appName, heading, intro,
+                items.Count == 1 ? items[0].Url : null, items.Count == 1 ? button : null, items.Count == 1 ? fallbackLink : null,
+                finePrint, localizer["NewsDigest.Reason"].Value),
+            Branding, localizer);
+
+        var textBody = string.Format(CultureInfo.InvariantCulture, localizer["NewsDigest.Text"], appName, itemsText.ToString().TrimEnd(), unsubscribeUrl)
+            + EmailLayout.TextFooter(appName, Branding, localizer, localizer["NewsDigest.Reason"].Value);
+
+        var subject = items.Count == 1
+            ? string.Format(CultureInfo.InvariantCulture, localizer["NewsDigest.SubjectSingle"], appName, items[0].Title)
+            : string.Format(CultureInfo.InvariantCulture, localizer["NewsDigest.SubjectMany"], appName, items.Count);
+
+        // RULE EML-4
+        IReadOnlyDictionary<string, string>? headers = string.IsNullOrWhiteSpace(oneClickUnsubscribeUrl)
+            ? null
+            : new Dictionary<string, string>
+            {
+                ["List-Unsubscribe"] = $"<{oneClickUnsubscribeUrl}>",
+                ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+            };
+
+        return new EmailMessage(toEmail, subject, htmlBody, textBody, headers);
     }
 }

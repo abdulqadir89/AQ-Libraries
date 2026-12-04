@@ -294,6 +294,7 @@ Threaded comments on any entity, independent of periodic review and verification
 - **EML-1** Email bodies are localized from resource files; the culture is the one passed in or, when omitted, the current UI culture, and it is restored when the call ends.
 - **EML-2** Every value inserted into an email's HTML is HTML-encoded, and the document's `lang` reflects the effective culture.
 - **EML-3** Mail goes over SMTP whenever a host is configured. The console sender is used only in Development with no host. Options are read live, so a database-backed configuration change applies without a restart.
+- **EML-4** A news email lists at least one post, shows an unsubscribe link, and when given a one-click unsubscribe address also carries the `List-Unsubscribe` and `List-Unsubscribe-Post` headers so a mail client can offer one-click unsubscribe. The SMTP sender copies a message's extra headers onto the mail.
 
 ## CQRS <!-- projects: AQ.CQRS -->
 
