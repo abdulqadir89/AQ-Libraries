@@ -30,7 +30,7 @@
                 <label for="newPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                     @L["New Password"]
                 </label>
-                <input type="password" id="newPassword" name="NewPassword"
+                <input type="password" id="newPassword" name="NewPassword" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"
                     class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     required />
                 @if (ModelState["NewPassword"]?.Errors.Count > 0)
@@ -43,7 +43,7 @@
                 <label for="confirmPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                     @L["Confirm New Password"]
                 </label>
-                <input type="password" id="confirmPassword" name="ConfirmNewPassword"
+                <input type="password" id="confirmPassword" name="ConfirmNewPassword" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"
                     class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     required />
                 @if (ModelState["ConfirmNewPassword"]?.Errors.Count > 0)
@@ -73,6 +73,14 @@
         if (!newPassword || !confirmPassword) return;
         var minLengthMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Password must be at least 8 characters."].Value));
         var mismatchMessage = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Passwords do not match."].Value));
+
+        // Custom validity blocks native submit before this handler runs, so clear it on edit.
+        [newPassword, confirmPassword].forEach(function (f) {
+            f.addEventListener('input', function () {
+                newPassword.setCustomValidity('');
+                confirmPassword.setCustomValidity('');
+            });
+        });
 
         newPassword.closest('form').addEventListener('submit', function (e) {
             if (newPassword.value.length < 8) {
