@@ -45,7 +45,7 @@
     <div class="space-y-1">
         <label for="password" class="block text-sm font-medium text-slate-700 dark:text-slate-300">@L["Password"]</label>
         <div class="relative">
-            <input type="password" id="password" name="password" asp-for="Password"
+            <input type="password" id="password" name="password" asp-for="Password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"
                    class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 pr-11 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-white focus:border-transparent transition"
                    placeholder="••••••••" required />
             <button type="button" class="togglePassword absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition" aria-label="@L["Toggle password visibility"]" data-target="password">
@@ -84,7 +84,7 @@
     <div class="space-y-1">
         <label for="confirmPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300">@L["Confirm Password"]</label>
         <div class="relative">
-            <input type="password" id="confirmPassword" name="confirmPassword" asp-for="ConfirmPassword"
+            <input type="password" id="confirmPassword" name="confirmPassword" asp-for="ConfirmPassword" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"
                    class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 pr-11 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-white focus:border-transparent transition"
                    placeholder="••••••••" required />
             <button type="button" class="togglePassword absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition" aria-label="@L["Toggle password visibility"]" data-target="confirmPassword">
@@ -139,8 +139,19 @@
         return allMet;
     }
 
+    var confirmField = document.getElementById('confirmPassword');
+
+    // A custom validity message blocks native submit (and the submit handler below never
+    // runs to clear it), so reset it as soon as the user edits either field.
     if (password) {
-        password.addEventListener('input', function () { allRulesMet(password.value); });
+        password.addEventListener('input', function () {
+            password.setCustomValidity('');
+            if (confirmField) confirmField.setCustomValidity('');
+            allRulesMet(password.value);
+        });
+    }
+    if (confirmField) {
+        confirmField.addEventListener('input', function () { confirmField.setCustomValidity(''); });
     }
 
     document.querySelector('form[action="/auth/register"]').addEventListener('submit', function (e) {
