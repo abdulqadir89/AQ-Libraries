@@ -366,6 +366,7 @@ A config-driven OpenIddict identity provider split into Core (options, entities,
 - **IDU-1** Account and sign-in pages are localized to English, zh-CN, zh-TW and zh-HK. The culture comes from the OIDC `ui_locales` parameter, then the culture cookie, then the browser's language, then English. The admin console stays in English.
 - **IDU-2** The culture switch accepts only a supported culture before setting the cookie.
 - **IDU-3** Every response carries a content security policy locked to the app's own origin. Because it is shared by all consumers, an app brands the pages through the logo setting or by overriding the layouts in its own project, hosting its own fonts and styles; the shared pages carry no app-specific branding.
+- **IDU-4** The "email confirmed" page's Sign in button leads to the `PostVerificationUrl` setting (an absolute http(s) address or a site path; startup refuses anything else, including `//host`) and to the identity site's own sign-in page when it is empty. It never continues the sign-in request the person started, because the confirmation link is often opened in another browser. The verification link built from the `Issuer` setting has no doubled slash, whether or not the setting ends with one.
 
 ## React components <!-- projects: @AQ/react-components -->
 

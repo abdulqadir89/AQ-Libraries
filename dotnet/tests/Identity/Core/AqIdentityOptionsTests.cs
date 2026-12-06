@@ -17,6 +17,43 @@ public class AqIdentityOptionsTests
     }
 
     [Fact]
+    public void PostVerificationUrl_DefaultsToUnset()
+    {
+        new AqIdentityOptions().PostVerificationUrl.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("https://app.example.com/dashboard")]
+    [InlineData("http://localhost:3000")]
+    [InlineData("/auth/login")]
+    public void Validator_AcceptsAUsablePostVerificationUrl(string? value)
+    {
+        Validate(new AqIdentityOptions { PostVerificationUrl = value }).Failed.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("app.example.com")]
+    [InlineData("//evil.example.com")]
+    [InlineData("/\\evil.example.com")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("ftp://app.example.com")]
+    public void Validator_RejectsAnUnsafeOrRelativePostVerificationUrl(string value)
+    {
+        var result = Validate(new AqIdentityOptions { PostVerificationUrl = value });
+
+        result.Failed.Should().BeTrue();
+        result.Failures.Should().Contain(f => f.Contains("PostVerificationUrl"));
+    }
+
+    private static Microsoft.Extensions.Options.ValidateOptionsResult Validate(AqIdentityOptions options) =>
+        new AQ.Identity.Core.Configuration.Validation.AqIdentityOptionsValidator(
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AQ.Identity.Core.Configuration.Validation.TokenLifetimeOptionsValidator>.Instance)
+            .Validate(null, options);
+
+    [Fact]
     public void ReservedServiceAccountClaims_DefaultsToEmpty()
     {
         new AqIdentityOptions().ReservedServiceAccountClaims.Should().BeEmpty();

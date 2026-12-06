@@ -33,3 +33,4 @@ Reference an ADR from code with a one-line comment at the site: `// ADR-NNN: why
 - [004 Grid and select types accept what the applications pass](004-grid-types-accept-what-apps-use.md) - accepted
 - [007 Comment depth is configurable; review comments carry resolve and votes](007-comment-depth-resolve-and-votes.md) - accepted
 - [009 A column filter handles its own click-outside](009-column-filter-handles-its-own-click-outside.md) - accepted
+- [010 The confirmed-email page leads to a configured address](010-confirmed-email-page-leads-to-a-configured-address.md) - accepted
