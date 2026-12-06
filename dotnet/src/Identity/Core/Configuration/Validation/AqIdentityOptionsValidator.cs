@@ -11,6 +11,14 @@ namespace AQ.Identity.Core.Configuration.Validation;
 public class AqIdentityOptionsValidator(ILogger<TokenLifetimeOptionsValidator> tokenLogger)
     : IValidateOptions<AqIdentityOptions>
 {
+    /// <summary>An absolute http(s) address, or a site path. Protocol-relative ("//host") and backslash forms are refused.</summary>
+    public static bool IsValidPostVerificationUrl(string value)
+    {
+        if (value.StartsWith('/'))
+            return !value.StartsWith("//", StringComparison.Ordinal) && !value.StartsWith("/\\", StringComparison.Ordinal);
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
     public ValidateOptionsResult Validate(string? name, AqIdentityOptions options)
     {
         var failures = new List<string>();
@@ -30,6 +38,12 @@ public class AqIdentityOptionsValidator(ILogger<TokenLifetimeOptionsValidator> t
         if (options.ReservedServiceAccountClaims?.Any(string.IsNullOrWhiteSpace) == true)
         {
             failures.Add("ReservedServiceAccountClaims must not contain blank names.");
+        }
+
+        // RULE IDU-4
+        if (!string.IsNullOrWhiteSpace(options.PostVerificationUrl) && !IsValidPostVerificationUrl(options.PostVerificationUrl))
+        {
+            failures.Add("PostVerificationUrl must be an absolute http(s) address or a path starting with a single '/'.");
         }
 
         return failures.Count > 0

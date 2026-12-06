@@ -6,6 +6,14 @@ public class AqIdentityOptions
 {
     public string Issuer { get; set; } = default!;
     public string AppName { get; set; } = "AQ Identity";
+
+    /// <summary>
+    /// Where the "email confirmed" page sends the person next: an absolute http(s) address (usually the app, so it starts a
+    /// fresh sign-in) or a path on this identity site. Empty keeps the identity site's own sign-in page. It is deliberately
+    /// not the sign-in request the person came from: the confirmation link is often opened in another browser or the mail
+    /// app's own viewer, where that request's state does not exist.
+    /// </summary>
+    public string? PostVerificationUrl { get; set; }
     public BrandingOptions Branding { get; set; } = new();
     public TokenLifetimeOptions Tokens { get; set; } = new();
     public PasswordPolicyOptions Password { get; set; } = new();

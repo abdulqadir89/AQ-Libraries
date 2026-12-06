@@ -110,8 +110,7 @@ public class RegisterModel : PageModel
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 
-            var issuer = _options.Value.Issuer ?? "http://localhost:5001";
-            var verificationUrl = $"{issuer}/auth/verify-email?userId={Uri.EscapeDataString(user.Id.ToString())}&code={Uri.EscapeDataString(token)}";
+            var verificationUrl = EmailVerificationLinks.Build(_options.Value, user.Id, token);
 
             var emailMessage = _emailTemplateService.BuildVerificationEmail(
                 user.Email!,
