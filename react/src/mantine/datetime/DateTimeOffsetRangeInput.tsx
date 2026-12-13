@@ -1,4 +1,4 @@
-import { Input, Stack } from '@mantine/core';
+import { Group, Input, Stack } from '@mantine/core';
 import { DateTimePicker } from '@mantine/dates';
 import type { DateTimeOffsetRangeDto } from '../../utils/DateTimeOffsetUtils';
 import { toDateTimeOffsetString } from '../../utils/DateTimeOffsetUtils';
@@ -89,6 +89,8 @@ export interface DateTimeOffsetRangeInputProps {
   endPresets?: DateTimePreset[];
   /** Additional wrapper style */
   style?: React.CSSProperties;
+  /** Start and end stacked (default) or side by side in one row */
+  layout?: 'stacked' | 'inline';
 }
 
 /**
@@ -113,6 +115,7 @@ export function DateTimeOffsetRangeInput({
   startPresets,
   endPresets,
   style,
+  layout = 'stacked',
 }: DateTimeOffsetRangeInputProps) {
   const { messages: aqMessages } = useAQLocale();
   const m = aqMessages.dateTimeRange;
@@ -141,9 +144,8 @@ export function DateTimeOffsetRangeInput({
     onChange?.({ start: value?.start ?? null, end: toDateTimeOffsetString(normalized) });
   };
 
-  return (
-    <Input.Wrapper label={label} description={description} error={error} required={required} style={style}>
-      <Stack gap="sm" mt={label ? 8 : 0}>
+  const pickers = (
+    <>
         <DateTimePicker
           label={m.start}
           placeholder={m.pickStartDateTime}
@@ -168,7 +170,16 @@ export function DateTimeOffsetRangeInput({
           maxDate={maxDate}
           presets={resolvedEndPresets}
         />
-      </Stack>
+    </>
+  );
+
+  return (
+    <Input.Wrapper label={label} description={description} error={error} required={required} style={style}>
+      {layout === 'inline' ? (
+        <Group grow align="flex-start" gap="sm" mt={label ? 8 : 0}>{pickers}</Group>
+      ) : (
+        <Stack gap="sm" mt={label ? 8 : 0}>{pickers}</Stack>
+      )}
     </Input.Wrapper>
   );
 }
