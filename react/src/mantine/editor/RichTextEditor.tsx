@@ -26,6 +26,7 @@ import {
   IconSubscript, IconSuperscript, IconTable, IconUnderline,
 } from '@tabler/icons-react';
 import { AttachmentImage } from './extensions/attachmentImage';
+import { collectTagLinks, createEntityTagExtension } from './extensions/entityTag';
 import type { RichTextEditorProps } from './types';
 import { useAQLocale } from '../locale';
 import 'katex/dist/katex.min.css';
@@ -90,6 +91,8 @@ export function RichTextEditor({
   onSelectionChange,
   onUploadFile,
   fetchAuthenticated,
+  tags,
+  onLinksChange,
   onError,
 }: RichTextEditorProps) {
   const { messages: aqMessages } = useAQLocale();
@@ -98,6 +101,10 @@ export function RichTextEditor({
   const lastEmittedValue = useRef(value);
   const onSelectionChangeRef = useRef(onSelectionChange);
   onSelectionChangeRef.current = onSelectionChange;
+  const onLinksChangeRef = useRef(onLinksChange);
+  onLinksChangeRef.current = onLinksChange;
+  const tagsRef = useRef(tags);
+  tagsRef.current = tags;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -118,6 +125,25 @@ export function RichTextEditor({
       ...(onUploadFile && fetchAuthenticated
         ? [AttachmentImage.configure({ onUploadFile, fetchAuthenticated, onError, pendingFiles: pendingImageFiles })]
         : []),
+      ...(contentFormat === 'html'
+        ? [createEntityTagExtension(
+          tags
+            ? {
+              get markers() { return tagsRef.current?.markers ?? []; },
+              get linkTypes() { return tagsRef.current?.linkTypes; },
+              search: (entityType, term, signal) => tagsRef.current?.search(entityType, term, signal) ?? Promise.resolve([]),
+              hrefFor: (item) => tagsRef.current?.hrefFor(item) ?? null,
+            }
+            : undefined,
+          {
+            mentionHeading: m.tagMentionHeading,
+            linkHeading: m.tagLinkHeading,
+            searchHint: m.tagSearchHint,
+            noResults: m.tagNoResults,
+            searching: m.tagSearching,
+          },
+        )]
+        : []),
     ],
     content: value,
     contentType: contentFormat,
@@ -131,6 +157,7 @@ export function RichTextEditor({
       const output = contentFormat === 'markdown' ? currentEditor.getMarkdown() : currentEditor.getHTML();
       lastEmittedValue.current = output;
       onChange(output);
+      onLinksChangeRef.current?.(collectTagLinks(currentEditor));
     },
     onSelectionUpdate({ editor: currentEditor }) {
       onSelectionChangeRef.current?.(!currentEditor.state.selection.empty);

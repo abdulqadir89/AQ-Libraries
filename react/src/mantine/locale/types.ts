@@ -266,6 +266,11 @@ export interface RichTextEditorMessages {
   insertAudioTitle: string;
   insertLatexTitle: string;
   latexPlaceholder: string;
+  tagMentionHeading: string;
+  tagLinkHeading: string;
+  tagSearchHint: string;
+  tagNoResults: string;
+  tagSearching: string;
 }
 
 export interface DateTimeRangeMessages {

@@ -275,6 +275,11 @@ export const defaultMessages: AQMessages = {
     insertAudioTitle: 'Insert audio',
     insertLatexTitle: 'Insert LaTeX',
     latexPlaceholder: 'e.g. E=mc^2',
+    tagMentionHeading: 'Mention a record',
+    tagLinkHeading: 'Link a record to this one',
+    tagSearchHint: 'Type at least 2 characters to search {label}',
+    tagNoResults: 'No results',
+    tagSearching: 'Searching...',
   },
   dateTimeRange: {
     start: 'Start',
