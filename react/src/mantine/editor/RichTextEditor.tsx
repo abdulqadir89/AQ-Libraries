@@ -131,6 +131,7 @@ export function RichTextEditor({
             ? {
               get markers() { return tagsRef.current?.markers ?? []; },
               get linkTypes() { return tagsRef.current?.linkTypes; },
+              get allowMentionOnly() { return tagsRef.current?.allowMentionOnly; },
               search: (entityType, term, signal) => tagsRef.current?.search(entityType, term, signal) ?? Promise.resolve([]),
               hrefFor: (item) => tagsRef.current?.hrefFor(item) ?? null,
             }
@@ -138,6 +139,7 @@ export function RichTextEditor({
           {
             mentionHeading: m.tagMentionHeading,
             linkHeading: m.tagLinkHeading,
+            mentionOnlyHint: m.tagMentionOnlyHint,
             searchHint: m.tagSearchHint,
             noResults: m.tagNoResults,
             searching: m.tagSearching,

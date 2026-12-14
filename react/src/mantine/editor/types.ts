@@ -14,8 +14,10 @@ export interface TagMarker {
   marker: string;
   /** Name shown in the marker list (for example `Asset`). */
   label: string;
-  /** Record type the search and the saved tag use (for example `Asset`). */
+  /** Record type the search uses (for example `Asset`). */
   entityType: string;
+  /** Type of the records the search returns when it differs from `entityType` (a subset such as documents among assets). */
+  linkType?: string;
 }
 
 export interface TagItem {
@@ -34,8 +36,10 @@ export interface TagLink {
 
 export interface EditorTagsConfig {
   markers: TagMarker[];
-  /** Record types the link trigger (`+`) may offer. Omit or leave empty to switch the link trigger off. */
+  /** Record types a tag turns into a link (the host adds the relation on save). Any other picked record is only a mention. */
   linkTypes?: string[];
+  /** When true, Shift+Enter or Shift+click on a linkable record inserts a mention only. Off by default. */
+  allowMentionOnly?: boolean;
   /** Searches one record type; called only once a marker is chosen and the term has two characters. */
   search: (entityType: string, term: string, signal: AbortSignal) => Promise<TagItem[]>;
   /** Details-page address of a tagged record; `null` drops the result from the list. */
@@ -65,7 +69,7 @@ export interface RichTextEditorProps {
   onUploadFile?: (file: File) => Promise<AttachmentRef>;
   /** Required only when onUploadFile is provided, to render authenticated image previews. */
   fetchAuthenticated?: (url: string) => Promise<Response>;
-  /** Enables tagging records: `@` mentions, `+` links. Only for HTML content; omit to switch tagging off. */
+  /** Enables tagging records with `@`: a record whose type is in `tags.linkTypes` becomes a link, any other a mention. Only for HTML content; omit to switch tagging off. */
   tags?: EditorTagsConfig;
   /** Called with the link tags the text holds whenever it changes (only when `tags` is set). */
   onLinksChange?: (links: TagLink[]) => void;

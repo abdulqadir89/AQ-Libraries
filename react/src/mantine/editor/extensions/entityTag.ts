@@ -15,14 +15,15 @@ export const ENTITY_TAG_NODE = 'entityTag';
 type SelectedEntry = any;
 type TagSuggestionProps = SuggestionProps<TagSuggestionEntry, SelectedEntry>;
 
-const MENTION_CHAR = '@';
-const LINK_CHAR = '+';
+const TAG_CHAR = '@';
+const KIND_SEPARATOR = ' · ';
 const SEARCH_DELAY_MS = 250;
 const MIN_TERM_LENGTH = 2;
 
 export interface EntityTagMessages {
   mentionHeading: string;
   linkHeading: string;
+  mentionOnlyHint: string;
   searchHint: string;
   noResults: string;
   searching: string;
@@ -45,8 +46,11 @@ function idFromHref(href: string | null): string | null {
   return href.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? null;
 }
 
+function isLinkType(tags: EditorTagsConfig, entityType: string): boolean {
+  return tags.linkTypes?.includes(entityType) ?? false;
+}
+
 async function resolveEntries(
-  char: string,
   query: string,
   tags: EditorTagsConfig,
   messages: EntityTagMessages,
@@ -54,10 +58,7 @@ async function resolveEntries(
 ): Promise<TagSuggestionEntry[]> {
   if (query.startsWith(' ')) return [];
 
-  const isLink = char === LINK_CHAR;
-  const markers: TagMarker[] = isLink
-    ? tags.markers.filter((m) => tags.linkTypes?.includes(m.entityType))
-    : tags.markers;
+  const markers: TagMarker[] = tags.markers;
   const lower = query.toLowerCase();
 
   const chosen = markers
@@ -77,7 +78,7 @@ async function resolveEntries(
     const entries: TagSuggestionEntry[] = [];
     for (const item of found) {
       const href = tags.hrefFor(item);
-      if (href) entries.push({ kind: 'result', item, href, typeLabel: chosen.label });
+      if (href) entries.push({ kind: 'result', item, href, typeLabel: chosen.label, linkable: isLinkType(tags, item.entityType) });
     }
     return entries.length > 0 ? entries : [{ kind: 'hint', text: messages.noResults }];
   }
@@ -86,27 +87,28 @@ async function resolveEntries(
 
   return markers
     .filter((m) => m.marker.startsWith(lower) || m.label.toLowerCase().includes(lower))
-    .map((marker) => ({ kind: 'marker', marker }));
+    .map((marker) => ({ kind: 'marker', marker, linkable: isLinkType(tags, marker.linkType ?? marker.entityType) }));
 }
 
-function buildSuggestion(char: string, options: () => EntityTagOptions): Omit<SuggestionOptions<TagSuggestionEntry, SelectedEntry>, 'editor'> {
-  const kind = char === LINK_CHAR ? 'link' : 'mention';
+function buildSuggestion(options: () => EntityTagOptions): Omit<SuggestionOptions<TagSuggestionEntry, SelectedEntry>, 'editor'> {
+  const char = TAG_CHAR;
 
   return {
     char,
-    pluginKey: new PluginKey(`entityTag-${kind}`),
+    pluginKey: new PluginKey('entityTag'),
     allowSpaces: true,
     items: ({ query, signal }) => {
       const { tags, messages } = options();
-      return resolveEntries(char, query, tags, messages, signal);
+      return resolveEntries(query, tags, messages, signal);
     },
     command: ({ editor, range, props: selected }) => {
-      const props = selected as TagSuggestionEntry;
+      const props = selected as TagSuggestionEntry & { mentionOnly?: boolean };
       if (props.kind === 'marker') {
         editor.chain().focus().insertContentAt(range, `${char}${props.marker.marker} `).run();
         return;
       }
       if (props.kind === 'result') {
+        const kind = props.linkable && !(props.mentionOnly && options().tags.allowMentionOnly) ? 'link' : 'mention';
         editor
           .chain()
           .focus()
@@ -115,7 +117,7 @@ function buildSuggestion(char: string, options: () => EntityTagOptions): Omit<Su
               type: ENTITY_TAG_NODE,
               attrs: {
                 id: props.item.id,
-                label: props.item.label,
+                label: `${props.typeLabel}${KIND_SEPARATOR}${props.item.label}`,
                 entityType: props.item.entityType,
                 kind,
                 href: props.href,
@@ -134,11 +136,13 @@ function buildSuggestion(char: string, options: () => EntityTagOptions): Omit<Su
         const { messages } = options();
         return {
           entries: props.items,
-          heading: kind === 'link' ? messages.linkHeading : messages.mentionHeading,
+          heading: messages.mentionHeading,
+          linkBadge: messages.linkHeading,
+          mentionOnlyHint: options().tags.allowMentionOnly ? messages.mentionOnlyHint : undefined,
           trigger: char,
           loading: props.loading,
           loadingText: messages.searching,
-          onSelect: (entry) => props.command(entry),
+          onSelect: (entry, mentionOnly) => props.command({ ...entry, mentionOnly }),
         };
       };
 
@@ -167,7 +171,7 @@ function buildSuggestion(char: string, options: () => EntityTagOptions): Omit<Su
 // RULE RCT-29
 export function createEntityTagExtension(tags: EditorTagsConfig | undefined, messages: EntityTagMessages) {
   const options = () => ({ tags: tags as EditorTagsConfig, messages });
-  const suggestions = tags ? [buildSuggestion(MENTION_CHAR, options), buildSuggestion(LINK_CHAR, options)] : [];
+  const suggestions = tags ? [buildSuggestion(options)] : [];
 
   return Mention.extend({
     name: ENTITY_TAG_NODE,
@@ -180,7 +184,7 @@ export function createEntityTagExtension(tags: EditorTagsConfig | undefined, mes
         entityType: { default: null, rendered: false },
         kind: { default: 'mention', rendered: false },
         href: { default: null, rendered: false },
-        mentionSuggestionChar: { default: MENTION_CHAR, rendered: false },
+        mentionSuggestionChar: { default: TAG_CHAR, rendered: false },
       };
     },
 
@@ -213,12 +217,12 @@ export function createEntityTagExtension(tags: EditorTagsConfig | undefined, mes
           href: node.attrs.href,
           title: node.attrs.entityType ?? undefined,
         }),
-        `${isLink ? LINK_CHAR : MENTION_CHAR}${node.attrs.label ?? ''}`,
+        node.attrs.label ?? '',
       ];
     },
 
     renderText({ node }) {
-      return `${node.attrs.kind === 'link' ? LINK_CHAR : MENTION_CHAR}${node.attrs.label ?? ''}`;
+      return `${TAG_CHAR}${node.attrs.label ?? ''}`;
     },
 
     addProseMirrorPlugins() {

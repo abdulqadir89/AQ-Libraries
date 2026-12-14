@@ -3,17 +3,19 @@ import { Loader, Paper, Text, UnstyledButton } from '@mantine/core';
 import type { TagItem, TagMarker } from '../types';
 
 export type TagSuggestionEntry =
-  | { kind: 'marker'; marker: TagMarker }
-  | { kind: 'result'; item: TagItem; href: string; typeLabel: string }
+  | { kind: 'marker'; marker: TagMarker; linkable: boolean }
+  | { kind: 'result'; item: TagItem; href: string; typeLabel: string; linkable: boolean }
   | { kind: 'hint'; text: string };
 
 export interface TagSuggestionListProps {
   entries: TagSuggestionEntry[];
   heading: string;
+  linkBadge: string;
+  mentionOnlyHint?: string;
   trigger: string;
   loading: boolean;
   loadingText: string;
-  onSelect: (entry: TagSuggestionEntry) => void;
+  onSelect: (entry: TagSuggestionEntry, mentionOnly: boolean) => void;
 }
 
 export interface TagSuggestionListHandle {
@@ -21,7 +23,7 @@ export interface TagSuggestionListHandle {
 }
 
 export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggestionListProps>(
-  function TagSuggestionList({ entries, heading, trigger, loading, loadingText, onSelect }, ref) {
+  function TagSuggestionList({ entries, heading, linkBadge, mentionOnlyHint, trigger, loading, loadingText, onSelect }, ref) {
     const [selected, setSelected] = useState(0);
 
     useEffect(() => setSelected(0), [entries]);
@@ -43,7 +45,7 @@ export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggesti
         if (event.key === 'Enter' || event.key === 'Tab') {
           const entry = entries[selected];
           if (!entry || entry.kind === 'hint') return false;
-          onSelect(entry);
+          onSelect(entry, event.shiftKey);
           return true;
         }
         return false;
@@ -55,6 +57,7 @@ export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggesti
     return (
       <Paper shadow="md" withBorder p={4} style={{ minWidth: 240, maxWidth: 420, maxHeight: 280, overflowY: 'auto' }}>
         <Text size="xs" c="dimmed" px={8} py={2}>{heading}</Text>
+        {mentionOnlyHint && <Text size="xs" c="dimmed" px={8} pb={2}>{mentionOnlyHint}</Text>}
         {loading && (
           <Text size="xs" c="dimmed" px={8} py={2}>
             <Loader size={10} mr={6} />
@@ -71,7 +74,7 @@ export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggesti
             <UnstyledButton
               key={key}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onSelect(entry)}
+              onClick={(event) => onSelect(entry, event.shiftKey)}
               onMouseEnter={() => setSelected(index)}
               style={{
                 display: 'block',
@@ -84,6 +87,7 @@ export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggesti
               <Text size="sm" truncate>{label}</Text>
               <Text size="xs" c="dimmed">
                 {entry.kind === 'marker' ? `${trigger}${entry.marker.marker}` : entry.typeLabel}
+                {entry.linkable ? ` · ${linkBadge}` : ''}
               </Text>
             </UnstyledButton>
           );

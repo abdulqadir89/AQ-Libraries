@@ -268,6 +268,7 @@ export interface RichTextEditorMessages {
   latexPlaceholder: string;
   tagMentionHeading: string;
   tagLinkHeading: string;
+  tagMentionOnlyHint: string;
   tagSearchHint: string;
   tagNoResults: string;
   tagSearching: string;
