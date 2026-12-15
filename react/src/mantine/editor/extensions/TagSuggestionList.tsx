@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Loader, Paper, Text, UnstyledButton } from '@mantine/core';
 import type { TagItem, TagMarker } from '../types';
 
@@ -25,8 +25,16 @@ export interface TagSuggestionListHandle {
 export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggestionListProps>(
   function TagSuggestionList({ entries, heading, linkBadge, mentionOnlyHint, trigger, loading, loadingText, onSelect }, ref) {
     const [selected, setSelected] = useState(0);
+    const itemRefs = useRef(new Map<number, HTMLElement>());
+    const scrollToSelected = useRef(false);
 
     useEffect(() => setSelected(0), [entries]);
+
+    useEffect(() => {
+      if (!scrollToSelected.current) return;
+      scrollToSelected.current = false;
+      itemRefs.current.get(selected)?.scrollIntoView({ block: 'nearest' });
+    }, [selected]);
 
     const selectable = entries.map((entry, index) => (entry.kind === 'hint' ? -1 : index)).filter((index) => index >= 0);
 
@@ -39,6 +47,7 @@ export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggesti
           const next = event.key === 'ArrowDown'
             ? (position + 1) % selectable.length
             : (position - 1 + selectable.length) % selectable.length;
+          scrollToSelected.current = true;
           setSelected(selectable[next]);
           return true;
         }
@@ -73,6 +82,10 @@ export const TagSuggestionList = forwardRef<TagSuggestionListHandle, TagSuggesti
           return (
             <UnstyledButton
               key={key}
+              ref={(node: HTMLButtonElement | null) => {
+                if (node) itemRefs.current.set(index, node);
+                else itemRefs.current.delete(index);
+              }}
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => onSelect(entry, event.shiftKey)}
               onMouseEnter={() => setSelected(index)}
