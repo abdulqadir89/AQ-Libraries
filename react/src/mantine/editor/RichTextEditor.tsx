@@ -159,7 +159,7 @@ export function RichTextEditor({
       const output = contentFormat === 'markdown' ? currentEditor.getMarkdown() : currentEditor.getHTML();
       lastEmittedValue.current = output;
       onChange(output);
-      onLinksChangeRef.current?.(collectTagLinks(currentEditor));
+      onLinksChangeRef.current?.(collectTagLinks(currentEditor, tagsRef.current?.linkTypes));
     },
     onSelectionUpdate({ editor: currentEditor }) {
       onSelectionChangeRef.current?.(!currentEditor.state.selection.empty);

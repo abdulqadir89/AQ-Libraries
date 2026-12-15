@@ -41,8 +41,12 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+function isRelativeHref(href: string | null): href is string {
+  return !!href && href.startsWith('/') && !href.startsWith('//') && !href.includes('\\');
+}
+
 function idFromHref(href: string | null): string | null {
-  if (!href) return null;
+  if (!isRelativeHref(href)) return null;
   return href.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? null;
 }
 
@@ -214,7 +218,7 @@ export function createEntityTagExtension(tags: EditorTagsConfig | undefined, mes
         'a',
         mergeAttributes(HTMLAttributes, {
           'data-type': isLink ? 'entity-link' : 'entity-mention',
-          href: node.attrs.href,
+          href: isRelativeHref(node.attrs.href) ? node.attrs.href : null,
           title: node.attrs.entityType ?? undefined,
         }),
         node.attrs.label ?? '',
@@ -231,10 +235,10 @@ export function createEntityTagExtension(tags: EditorTagsConfig | undefined, mes
   }).configure({ suggestions });
 }
 
-export function collectTagLinks(editor: Editor): TagLink[] {
+export function collectTagLinks(editor: Editor, linkTypes?: readonly string[]): TagLink[] {
   const found = new Map<string, TagLink>();
   editor.state.doc.descendants((node) => {
-    if (node.type.name === ENTITY_TAG_NODE && node.attrs.kind === 'link' && node.attrs.entityType && node.attrs.id) {
+    if (node.type.name === ENTITY_TAG_NODE && node.attrs.kind === 'link' && node.attrs.entityType && node.attrs.id && linkTypes?.includes(node.attrs.entityType)) {
       found.set(`${node.attrs.entityType}:${node.attrs.id}`, { entityType: node.attrs.entityType, entityId: node.attrs.id });
     }
   });
