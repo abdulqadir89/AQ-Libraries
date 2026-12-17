@@ -410,6 +410,11 @@ export interface AQMessages {
   commentThreads: CommentThreadsMessages;
   pdfViewer: PdfViewerMessages;
   revisionConflict: RevisionConflictMessages;
+  overflowTabs: OverflowTabsMessages;
+}
+
+export interface OverflowTabsMessages {
+  more: (hiddenCount: number) => string;
 }
 
 export interface RevisionConflictMessages {
