@@ -400,5 +400,9 @@ export const defaultMessages: AQMessages = {
   },
   overflowTabs: {
     more: (hiddenCount: number) => `More (${hiddenCount})`,
+    hidden: 'Hidden tabs',
+    customize: 'Customize tabs',
+    reset: 'Reset to default',
+    dragTab: (label: string) => `Drag ${label}`,
   },
 };

@@ -12,7 +12,7 @@ export * from './editor';
 export * from './html-display';
 export * from './comment-threads';
 export * from './revision-conflict';
-export * from './overflow-tabs';
+export * from './tabs';
 // RULE RCT-14
 // pdf-viewer is not re-exported: it pulls in pdfjs-dist, so apps import it from '@AQ/react-components/mantine/pdf-viewer'.
 export * from './locale';

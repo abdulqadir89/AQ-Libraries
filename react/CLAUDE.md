@@ -23,7 +23,7 @@ react/src/
     theme/                        # ThemeProvider, ThemeSwitcher, blue/zinc themes + CSS variable resolvers
     locale/                       # AQLocaleProvider, useAQLocale, AQMessages, defaultMessages (English)
     revision-conflict/            # useRevisionConflict: toast with Reload for a refused stale save (412)
-    overflow-tabs/                # OverflowTabsList: drop-in Tabs.List that moves tabs that do not fit into a "More" menu
+    tabs/                         # TabsLayout type; OverflowTabsList: drop-in Tabs.List that moves tabs that do not fit into a "More" menu; optional `layout` (order, hidden) and `actions` props. TabsCustomizer (drag-and-drop order + visibility popover) uses @hello-pangea/dnd, an optional peer dependency, so import it only from `@AQ/react-components/mantine/tabs/TabsCustomizer`, never from the barrel
   utils/
     index.ts
     FilterExpressionBuilder.ts    # Builds FilterExpression strings for API queries
