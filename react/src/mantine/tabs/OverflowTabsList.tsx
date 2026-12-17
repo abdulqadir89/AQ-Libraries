@@ -42,16 +42,16 @@ function applyLayout(items: TabElement[], layout: TabsLayout | undefined, active
   return { bar: ordered.filter((i) => !isHidden(i)), hidden: ordered.filter(isHidden) };
 }
 
-function pickVisible(items: TabElement[], metrics: Metrics, activeValue: string | null, reserved: number): TabElement[] {
+function pickVisible(items: TabElement[], metrics: Metrics, activeValue: string | null, reserved: number, moreAlwaysShown: boolean): TabElement[] {
   const { widths, gap } = metrics;
-  const containerWidth = metrics.containerWidth - reserved;
+  const containerWidth = metrics.containerWidth - reserved - (moreAlwaysShown ? MORE_BUTTON_WIDTH : 0);
   if (containerWidth <= 0 || items.some((i) => widths[i.props.value] === undefined)) return items;
 
   const total = items.reduce((sum, i, idx) => sum + widths[i.props.value] + (idx > 0 ? gap : 0), 0);
   // RULE RCT-30
   if (total <= containerWidth) return items;
 
-  const available = containerWidth - MORE_BUTTON_WIDTH;
+  const available = containerWidth - (moreAlwaysShown ? 0 : MORE_BUTTON_WIDTH);
   const chosen = new Set<string>();
   let used = 0;
   const add = (value: string) => {
@@ -84,7 +84,8 @@ export function OverflowTabsList({ children, layout, actions, ...props }: Overfl
   const activeValue = ctx.value ?? null;
   const { bar, hidden } = useMemo(() => applyLayout(items, layout, activeValue), [items, layout, activeValue]);
   const reserved = actions ? ACTIONS_WIDTH : 0;
-  const visible = useMemo(() => pickVisible(bar, metrics, activeValue, reserved), [bar, metrics, activeValue, reserved]);
+  const moreAlwaysShown = hidden.length > 0;
+  const visible = useMemo(() => pickVisible(bar, metrics, activeValue, reserved, moreAlwaysShown), [bar, metrics, activeValue, reserved, moreAlwaysShown]);
   const visibleValues = useMemo(() => new Set(visible.map((i) => i.props.value)), [visible]);
   const overflow = bar.filter((i) => !visibleValues.has(i.props.value));
   const moreCount = overflow.length + hidden.length;
@@ -137,7 +138,7 @@ export function OverflowTabsList({ children, layout, actions, ...props }: Overfl
       {moreCount > 0 && (
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
-            <Button variant="subtle" color="gray" size="compact-sm" rightSection={<IconChevronDown size={14} />} style={{ marginLeft: 'auto', flexShrink: 0 }}>
+            <Button variant="subtle" color="gray" size="compact-sm" rightSection={<IconChevronDown size={14} />} style={{ marginLeft: 'auto', flexShrink: 0, alignSelf: 'center' }}>
               {messages.overflowTabs.more(moreCount)}
             </Button>
           </Menu.Target>
@@ -149,7 +150,7 @@ export function OverflowTabsList({ children, layout, actions, ...props }: Overfl
           </Menu.Dropdown>
         </Menu>
       )}
-      {actions && <div style={{ flexShrink: 0, marginLeft: moreCount > 0 ? undefined : 'auto' }}>{actions}</div>}
+      {actions && <div style={{ flexShrink: 0, alignSelf: 'center', display: 'flex', marginLeft: moreCount > 0 ? undefined : 'auto' }}>{actions}</div>}
     </Tabs.List>
   );
 }
