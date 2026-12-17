@@ -415,6 +415,10 @@ export interface AQMessages {
 
 export interface OverflowTabsMessages {
   more: (hiddenCount: number) => string;
+  hidden: string;
+  customize: string;
+  reset: string;
+  dragTab: (label: string) => string;
 }
 
 export interface RevisionConflictMessages {

@@ -2,8 +2,15 @@ import { Children, Fragment, cloneElement, isValidElement, useEffect, useMemo, u
 import { Button, Menu, Tabs, useTabsContext, type TabsListProps, type TabsTabProps } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import { useAQLocale } from '../locale';
+import { orderByLayout, type TabsLayout } from './TabsLayout';
 
 const MORE_BUTTON_WIDTH = 100;
+const ACTIONS_WIDTH = 40;
+
+export interface OverflowTabsListProps extends TabsListProps {
+  layout?: TabsLayout;
+  actions?: ReactNode;
+}
 
 interface Metrics {
   widths: Record<string, number>;
@@ -13,7 +20,7 @@ interface Metrics {
 
 type TabElement = ReactElement<TabsTabProps & { value: string }>;
 
-function flattenTabs(children: ReactNode): TabElement[] {
+export function flattenTabs(children: ReactNode): TabElement[] {
   const result: TabElement[] = [];
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return;
@@ -26,8 +33,18 @@ function flattenTabs(children: ReactNode): TabElement[] {
   return result;
 }
 
-function pickVisible(items: TabElement[], metrics: Metrics, activeValue: string | null): TabElement[] {
-  const { widths, gap, containerWidth } = metrics;
+function applyLayout(items: TabElement[], layout: TabsLayout | undefined, activeValue: string | null) {
+  if (!layout) return { bar: items, hidden: [] as TabElement[] };
+  const ordered = orderByLayout(items, layout, (i) => i.props.value);
+  const hiddenValues = new Set(layout.hidden);
+  // RULE RCT-31
+  const isHidden = (i: TabElement) => hiddenValues.has(i.props.value) && i.props.value !== activeValue;
+  return { bar: ordered.filter((i) => !isHidden(i)), hidden: ordered.filter(isHidden) };
+}
+
+function pickVisible(items: TabElement[], metrics: Metrics, activeValue: string | null, reserved: number): TabElement[] {
+  const { widths, gap } = metrics;
+  const containerWidth = metrics.containerWidth - reserved;
   if (containerWidth <= 0 || items.some((i) => widths[i.props.value] === undefined)) return items;
 
   const total = items.reduce((sum, i, idx) => sum + widths[i.props.value] + (idx > 0 ? gap : 0), 0);
@@ -57,16 +74,20 @@ function pickVisible(items: TabElement[], metrics: Metrics, activeValue: string 
  * Drop-in replacement for Tabs.List: tabs that do not fit the width move into a "More" menu.
  * The active tab always stays visible.
  */
-export function OverflowTabsList({ children, ...props }: TabsListProps) {
+export function OverflowTabsList({ children, layout, actions, ...props }: OverflowTabsListProps) {
   const ctx = useTabsContext();
   const { messages } = useAQLocale();
   const listRef = useRef<HTMLDivElement>(null);
   const [metrics, setMetrics] = useState<Metrics>({ widths: {}, gap: 0, containerWidth: 0 });
 
   const items = useMemo(() => flattenTabs(children), [children]);
-  const visible = useMemo(() => pickVisible(items, metrics, ctx.value ?? null), [items, metrics, ctx.value]);
+  const activeValue = ctx.value ?? null;
+  const { bar, hidden } = useMemo(() => applyLayout(items, layout, activeValue), [items, layout, activeValue]);
+  const reserved = actions ? ACTIONS_WIDTH : 0;
+  const visible = useMemo(() => pickVisible(bar, metrics, activeValue, reserved), [bar, metrics, activeValue, reserved]);
   const visibleValues = useMemo(() => new Set(visible.map((i) => i.props.value)), [visible]);
-  const overflow = items.filter((i) => !visibleValues.has(i.props.value));
+  const overflow = bar.filter((i) => !visibleValues.has(i.props.value));
+  const moreCount = overflow.length + hidden.length;
   const renderedKey = visible.map((i) => i.props.value).join('|');
 
   useEffect(() => {
@@ -98,31 +119,37 @@ export function OverflowTabsList({ children, ...props }: TabsListProps) {
     return () => observer.disconnect();
   }, [renderedKey]);
 
+  const renderMenuItem = (item: TabElement) => (
+    <Menu.Item
+      key={item.props.value}
+      leftSection={item.props.leftSection}
+      rightSection={item.props.rightSection}
+      disabled={item.props.disabled}
+      onClick={() => ctx.onChange(item.props.value)}
+    >
+      {item.props.children}
+    </Menu.Item>
+  );
+
   return (
     <Tabs.List ref={listRef} {...props} style={{ flexWrap: 'nowrap', ...props.style }}>
       {visible.map((item) => cloneElement(item, { key: item.props.value }))}
-      {overflow.length > 0 && (
+      {moreCount > 0 && (
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
             <Button variant="subtle" color="gray" size="compact-sm" rightSection={<IconChevronDown size={14} />} style={{ marginLeft: 'auto', flexShrink: 0 }}>
-              {messages.overflowTabs.more(overflow.length)}
+              {messages.overflowTabs.more(moreCount)}
             </Button>
           </Menu.Target>
           <Menu.Dropdown>
-            {overflow.map((item) => (
-              <Menu.Item
-                key={item.props.value}
-                leftSection={item.props.leftSection}
-                rightSection={item.props.rightSection}
-                disabled={item.props.disabled}
-                onClick={() => ctx.onChange(item.props.value)}
-              >
-                {item.props.children}
-              </Menu.Item>
-            ))}
+            {overflow.map(renderMenuItem)}
+            {overflow.length > 0 && hidden.length > 0 && <Menu.Divider />}
+            {hidden.length > 0 && <Menu.Label>{messages.overflowTabs.hidden}</Menu.Label>}
+            {hidden.map(renderMenuItem)}
           </Menu.Dropdown>
         </Menu>
       )}
+      {actions && <div style={{ flexShrink: 0, marginLeft: moreCount > 0 ? undefined : 'auto' }}>{actions}</div>}
     </Tabs.List>
   );
 }
