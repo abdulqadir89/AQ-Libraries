@@ -8,11 +8,9 @@ export * from './address';
 export * from './money';
 export * from './attachments';
 export * from './split-button';
-export * from './editor';
-export * from './html-display';
 export * from './comment-threads';
 export * from './revision-conflict';
 export * from './tabs';
 // RULE RCT-14
-// pdf-viewer is not re-exported: it pulls in pdfjs-dist, so apps import it from '@AQ/react-components/mantine/pdf-viewer'.
+// pdf-viewer, editor and html-display are not re-exported: they pull in pdfjs-dist and tiptap, so apps import them from '@AQ/react-components/mantine/pdf-viewer', '.../editor' and '.../html-display'.
 export * from './locale';
