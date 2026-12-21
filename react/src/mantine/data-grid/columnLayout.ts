@@ -36,21 +36,25 @@ export function buildColumnLayout(columns: LayoutColumn[], visibleKeys: Set<stri
   };
 }
 
-// The grid only knows the columns its page passes. Choices stored for columns this page leaves out are kept, and
-// they keep their slots in the order, so saving from one page never wipes what another page shows.
+// The grid only knows the columns its page passes. Choices stored for columns this page leaves out are kept, and each
+// such column stays right after the column it followed, so saving from one page never wipes or scatters what another
+// page shows.
 export function mergeColumnLayout(
   stored: GridColumnLayout | undefined,
   presentKeys: string[],
   next: GridColumnLayout,
 ): GridColumnLayout {
   const present = new Set(presentKeys);
-  const incoming = next.order.filter((key) => present.has(key));
-  const order: string[] = [];
+  const leading: string[] = [];
+  const following = new Map<string, string[]>();
+  let anchor: string | undefined;
   for (const key of stored?.order ?? []) {
-    if (!present.has(key)) order.push(key);
-    else if (incoming.length > 0) order.push(incoming.shift()!);
+    if (present.has(key)) anchor = key;
+    else if (anchor === undefined) leading.push(key);
+    else following.set(anchor, [...(following.get(anchor) ?? []), key]);
   }
-  order.push(...incoming);
+  const order = [...leading];
+  for (const key of next.order.filter((k) => present.has(k))) order.push(key, ...(following.get(key) ?? []));
 
   const keepAbsent = (list: string[] | undefined) => (list ?? []).filter((key) => !present.has(key));
   return {
