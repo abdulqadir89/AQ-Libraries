@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import styles from './DataGrid.module.css';
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import {
@@ -28,6 +28,7 @@ import { notifications } from '@mantine/notifications';
 import { ColumnFilter } from './ColumnFilter';
 import type { ColumnFilterRef } from './ColumnFilter';
 import { ColumnVisibilityStorage } from './columnVisibilityStorage';
+import { applyColumnLayout, buildColumnLayout, isColumnVisibleInLayout } from './columnLayout';
 import { useAQLocale } from '../locale';
 import { useGridHotkeys } from './GridHotkeysProvider';
 import { GridShortcutsDialog } from './GridShortcutsDialog';
@@ -80,8 +81,13 @@ import type {
   SpecialModeButtonConfig,
 } from './DataGrid.types';
 
+const ColumnsCustomizer = lazy(() => import('./ColumnsCustomizer').then(module => ({ default: module.ColumnsCustomizer })));
+
 export function DataGrid<T extends object>({
   gridId,
+  columnLayout,
+  onColumnLayoutChange,
+  onColumnLayoutReset,
   initialState,
   onStateChange,
   data = [],
@@ -357,23 +363,33 @@ export function DataGrid<T extends object>({
   // Column visibility — defaults come from each column's `defaultHidden`, overridden by
   // whatever the user has toggled (persisted per-gridId in localStorage). Only stores
   // overrides, so a later change to `defaultHidden` in code still applies to untouched columns.
+  // A grid given onColumnLayoutChange is controlled instead: order and visibility come from `columnLayout`.
+  const layoutControlled = onColumnLayoutChange !== undefined;
   const columnSignatureForVisibility = columns.map(c => c.key).join(',');
   const [columnVisibilityOverrides, setColumnVisibilityOverrides] = useState<Record<string, boolean>>(
-    () => (gridId ? ColumnVisibilityStorage.get(gridId) ?? {} : {})
+    () => (gridId && !layoutControlled ? ColumnVisibilityStorage.get(gridId) ?? {} : {})
   );
 
   useEffect(() => {
+    if (layoutControlled) return;
     setColumnVisibilityOverrides(gridId ? ColumnVisibilityStorage.get(gridId) ?? {} : {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gridId, columnSignatureForVisibility]);
 
+  const layoutColumns = useMemo(
+    () => (layoutControlled ? applyColumnLayout(columns, columnLayout) : columns),
+    [layoutControlled, columns, columnLayout]
+  );
+
   const isColumnVisible = useCallback((column: DataGridColumn<T>): boolean => {
+    if (layoutControlled) return isColumnVisibleInLayout(column, columnLayout);
     const override = columnVisibilityOverrides[column.key];
     if (override !== undefined) return override;
     return !column.defaultHidden;
-  }, [columnVisibilityOverrides]);
+  }, [layoutControlled, columnLayout, columnVisibilityOverrides]);
 
-  const visibleColumns = columns.filter(isColumnVisible);
+  const filteredColumns = layoutColumns.filter(isColumnVisible);
+  const visibleColumns = layoutControlled && filteredColumns.length === 0 ? layoutColumns : filteredColumns;
 
   const toggleColumnVisibility = useCallback((column: DataGridColumn<T>) => {
     if (column.primary) return; // primary column absorbs layout width — never hideable
@@ -390,6 +406,12 @@ export function DataGrid<T extends object>({
       return next;
     });
   }, [columns, gridId, isColumnVisible]);
+
+  const handleColumnLayoutChange = useCallback((orderedKeys: string[], visibleKeys: Set<string>) => {
+    const byKey = new Map(columns.map(c => [c.key, c]));
+    const ordered = orderedKeys.map(key => byKey.get(key)).filter((c): c is DataGridColumn<T> => c !== undefined);
+    onColumnLayoutChange?.(buildColumnLayout(ordered, visibleKeys));
+  }, [columns, onColumnLayoutChange]);
 
   // Sorting state
   const [sortConditions, setSortConditions] = useState<SortCondition[]>(() =>
@@ -1222,7 +1244,25 @@ export function DataGrid<T extends object>({
 
             {hasActiveFilters && renderToolbarAction(m.resetFilters, <IconFilterOff size={16} />, handleResetFilters, 'orange')}
 
-            {columns.length > 1 && (
+            {columns.length > 1 && layoutControlled && (
+              <Suspense
+                fallback={
+                  <ActionIcon variant="light" size="lg" disabled title={m.customizeColumns}>
+                    <IconColumns size={18} />
+                  </ActionIcon>
+                }
+              >
+                <ColumnsCustomizer
+                  columns={layoutColumns}
+                  visibleKeys={new Set(visibleColumns.map(c => c.key))}
+                  canReset={columnLayout !== undefined}
+                  onChange={handleColumnLayoutChange}
+                  onReset={() => onColumnLayoutReset?.()}
+                />
+              </Suspense>
+            )}
+
+            {columns.length > 1 && !layoutControlled && (
               <Menu shadow="md" closeOnItemClick={false} withinPortal>
                 <Menu.Target>
                   <ActionIcon variant="light" size="lg" title={m.showHideColumns}>

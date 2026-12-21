@@ -3,7 +3,8 @@ import { ActionIcon, Box, Button, Checkbox, Group, Popover, Stack, Text, Tooltip
 import { IconGripVertical, IconSettings } from '@tabler/icons-react';
 import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd';
 import { useAQLocale } from '../locale';
-import { orderByLayout, type TabsLayout } from './TabsLayout';
+import { moveItem, orderByLayout } from '../../utils/LayoutOrder';
+import type { TabsLayout } from './TabsLayout';
 
 export interface CustomizableTab {
   value: string;
@@ -34,10 +35,7 @@ export function TabsCustomizer({ tabs, layout, onChange, onReset, disabled }: Ta
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination || result.destination.index === result.source.index) return;
-    const values = ordered.map((t) => t.value);
-    const [moved] = values.splice(result.source.index, 1);
-    values.splice(result.destination.index, 0, moved);
-    commit(values, hidden);
+    commit(moveItem(ordered.map((t) => t.value), result.source.index, result.destination.index), hidden);
   };
 
   const toggle = (value: string) => {

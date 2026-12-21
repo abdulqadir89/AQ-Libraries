@@ -20,6 +20,9 @@ export interface DataGridMessages {
   actions: string;
   showHideColumns: string;
   primaryColumnLocked: string;
+  customizeColumns: string;
+  resetColumns: string;
+  dragColumn: (label: string) => string;
   confirm: string;
   cancel: string;
   delete: string;
