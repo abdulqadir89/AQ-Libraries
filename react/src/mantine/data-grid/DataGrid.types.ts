@@ -251,8 +251,10 @@ export interface DataGridProps<T = Record<string, unknown>> {
   // Controls whether action buttons render as icon-only or icon+label
   actionButtonStyle?: 'icon' | 'text';
 
-  // Customizable empty-state message (default: 'No data available')
+  // Customizable empty-state message (default: 'No data available'); shown only when no search or filter is active
   emptyStateText?: string;
+  // Shown under the empty-state message when no search or filter is active, e.g. a create button
+  emptyStateAction?: ReactNode;
 
   // Keyboard keys for this grid, merged over the app-wide AQGridHotkeysProvider and the defaults. false turns every key off.
   hotkeys?: GridHotkeyMap | false;
@@ -325,6 +327,7 @@ export interface CardDataGridProps<T = Record<string, unknown>> {
   cardSubtitle?: (record: T, index: number) => ReactNode;
   renderCard?: (record: T, index: number) => ReactNode;
   emptyStateText?: string;
+  emptyStateAction?: ReactNode;
 
   // Card-specific interaction
   onCardClick?: (record: T) => void;

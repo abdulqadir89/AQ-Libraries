@@ -17,6 +17,8 @@ export interface DataGridMessages {
   bulkActions: (count: number) => string;
   clearSearch: string;
   noData: string;
+  noMatches: string;
+  clearSearchAndFilters: string;
   actions: string;
   showHideColumns: string;
   primaryColumnLocked: string;
@@ -182,6 +184,8 @@ export interface CardDataGridMessages {
   bulkActions: (count: number) => string;
   clearSearch: string;
   noData: string;
+  noMatches: string;
+  clearSearchAndFilters: string;
   confirm: string;
   cancel: string;
   item: string;

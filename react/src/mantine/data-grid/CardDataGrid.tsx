@@ -212,6 +212,7 @@ export function CardDataGrid<T extends object>({
   cardSubtitle,
   renderCard,
   emptyStateText,
+  emptyStateAction,
   onCardClick,
   cardHref,
   bulkActions,
@@ -281,6 +282,8 @@ export function CardDataGrid<T extends object>({
   const hasActiveFilters = filterDrafts.length > 0;
   const filterCount = countConditions(filter);
   const canSortInBuilder = sortable && !!onSortChange;
+  const hasActiveSearch = searchText.trim() !== '';
+  const hasActiveFilter = advancedFilter ? filterCount > 0 : hasActiveFilters;
 
   const commitFilter = useCallback(
     (next: FilterGroup) => {
@@ -1010,9 +1013,34 @@ export function CardDataGrid<T extends object>({
       <SimpleGrid cols={gridCols} ref={cardsRef}>
         {cards.length > 0 ? cards : (
           <Paper withBorder p="xl">
-            <Text c="dimmed" ta="center">
-              {resolvedEmptyStateText}
-            </Text>
+            {/* RULE RCT-33 */}
+            {hasActiveSearch || hasActiveFilter ? (
+              <Stack align="center" gap="sm">
+                <Text c="dimmed" ta="center">{m.noMatches}</Text>
+                <Button
+                  variant="light"
+                  color="orange"
+                  leftSection={<IconFilterOff size={16} />}
+                  onClick={() => {
+                    if (hasActiveSearch) {
+                      setSearchText('');
+                      sendSearch('');
+                    }
+                    if (hasActiveFilter) {
+                      if (advancedFilter) commitFilter(emptyGroup());
+                      else handleClearFilters();
+                    }
+                  }}
+                >
+                  {m.clearSearchAndFilters}
+                </Button>
+              </Stack>
+            ) : (
+              <Stack align="center" gap="sm">
+                <Text c="dimmed" ta="center">{resolvedEmptyStateText}</Text>
+                {emptyStateAction}
+              </Stack>
+            )}
           </Paper>
         )}
       </SimpleGrid>

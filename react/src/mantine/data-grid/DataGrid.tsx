@@ -21,6 +21,7 @@ import {
   Paper,
   LoadingOverlay,
   UnstyledButton,
+  Stack,
 } from '@mantine/core';
 import { useDebouncedValue, useMediaQuery, useResizeObserver } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
@@ -136,6 +137,7 @@ export function DataGrid<T extends object>({
   bulkActions,
   actionButtonStyle = 'icon',
   emptyStateText,
+  emptyStateAction,
   hotkeys,
 }: DataGridProps<T>) {
   const { messages: aqMessages } = useAQLocale();
@@ -692,6 +694,11 @@ export function DataGrid<T extends object>({
   // Check if there are active filters
   const filterCount = countConditions(filter);
   const hasActiveFilters = filterCount > 0;
+  const hasActiveSearch = state.searchText.trim() !== '';
+  const handleClearSearchAndFilters = () => {
+    if (hasActiveSearch) handleClearSearch();
+    if (hasActiveFilters) handleResetFilters();
+  };
 
   // Get row key
   const getRowKey = useCallback((record: T): string => {
@@ -1457,7 +1464,20 @@ export function DataGrid<T extends object>({
                     colSpan={visibleColumns.length + (hasActionsColumn ? 1 : 0)}
                     style={{ textAlign: 'center', padding: '2rem' }}
                   >
-                    <Text c="dimmed">{resolvedEmptyStateText}</Text>
+                    {/* RULE RCT-33 */}
+                    {hasActiveSearch || hasActiveFilters ? (
+                      <Stack align="center" gap="sm">
+                        <Text c="dimmed">{m.noMatches}</Text>
+                        <Button variant="light" color="orange" leftSection={<IconFilterOff size={16} />} onClick={handleClearSearchAndFilters}>
+                          {m.clearSearchAndFilters}
+                        </Button>
+                      </Stack>
+                    ) : (
+                      <Stack align="center" gap="sm">
+                        <Text c="dimmed">{resolvedEmptyStateText}</Text>
+                        {emptyStateAction}
+                      </Stack>
+                    )}
                   </Table.Td>
                 </Table.Tr>
               )}
