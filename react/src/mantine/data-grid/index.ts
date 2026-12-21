@@ -15,6 +15,9 @@ export type { AQGridHotkeysProviderProps } from './GridHotkeysProvider';
 export { defaultGridHotkeys, formatHotkey } from './gridHotkeys';
 export type { ResolvedGridHotkeys } from './gridHotkeys';
 
+export { mergeColumnLayout } from './columnLayout';
+export type { GridColumnLayout } from './columnLayout';
+
 // Types
 export type {
   DataGridColumn,

@@ -2,7 +2,8 @@ import { Children, Fragment, cloneElement, isValidElement, useEffect, useMemo, u
 import { Button, Menu, Tabs, useTabsContext, type TabsListProps, type TabsTabProps } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import { useAQLocale } from '../locale';
-import { orderByLayout, type TabsLayout } from './TabsLayout';
+import { orderByLayout } from '../../utils/LayoutOrder';
+import type { TabsLayout } from './TabsLayout';
 
 const MORE_BUTTON_WIDTH = 100;
 const ACTIONS_WIDTH = 40;

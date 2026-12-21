@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { GridColumnLayout } from './columnLayout';
 
 export interface DataGridColumn<T = Record<string, unknown>> {
   key: string;
@@ -153,6 +154,13 @@ export interface DataGridStateSnapshot {
 export interface DataGridProps<T = Record<string, unknown>> {
   // Grid identification
   gridId?: string;
+
+  // Column order and visibility kept by the host app (for example in the user's preferences). When
+  // onColumnLayoutChange is given the grid is controlled: the columns menu becomes a drag-to-order list and
+  // nothing is stored in the browser. Only the columns passed in `columns` are affected.
+  columnLayout?: GridColumnLayout;
+  onColumnLayoutChange?: (layout: GridColumnLayout) => void;
+  onColumnLayoutReset?: () => void;
 
   // Seeds the search text, sort and column filters on mount (restoring a previous view).
   // The consumer seeds its own query state from the same source; the grid does not re-emit them.
