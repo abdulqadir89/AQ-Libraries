@@ -84,12 +84,13 @@ export type GridHotkeyName =
 // A value is a combo like 'alt+N', 'mod+A' (mod = Ctrl, or Cmd on a Mac), 'Delete' or 'Space'; false turns the key off.
 export type GridHotkeyMap = Partial<Record<GridHotkeyName, string | false>>;
 
-export interface BulkAction {
+export interface BulkAction<T = unknown> {
   key: string;
   label: string;
   icon?: ReactNode;
   color?: string;
-  onClick: (selectedKeys: string[]) => void;
+  // `selectedRows` holds the selected rows from every page the grid has shown, not only the current one.
+  onClick: (selectedKeys: string[], selectedRows: T[]) => void;
   confirm?: {
     title: string;
     content: string;
@@ -246,7 +247,7 @@ export interface DataGridProps<T = Record<string, unknown>> {
   rowKey?: keyof T | ((record: T) => string);
 
   // Bulk actions (shown in toolbar when records are selected)
-  bulkActions?: BulkAction[];
+  bulkActions?: BulkAction<T>[];
 
   // Controls whether action buttons render as icon-only or icon+label
   actionButtonStyle?: 'icon' | 'text';
@@ -334,7 +335,7 @@ export interface CardDataGridProps<T = Record<string, unknown>> {
   cardHref?: (record: T) => string;
 
   // Bulk actions (shown in toolbar when records are selected)
-  bulkActions?: BulkAction[];
+  bulkActions?: BulkAction<T>[];
 
   // Keyboard keys for this grid, merged over the app-wide AQGridHotkeysProvider and the defaults. false turns every key off.
   hotkeys?: GridHotkeyMap | false;
