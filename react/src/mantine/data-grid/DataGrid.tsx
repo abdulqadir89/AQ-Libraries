@@ -35,6 +35,7 @@ import { useGridHotkeys } from './GridHotkeysProvider';
 import { GridShortcutsDialog } from './GridShortcutsDialog';
 import { MODIFIER_KEYS, findDuplicateHotkeys, formatHotkey, isBuiltInActionHotkey, isProduction, isRowControl, isTextEntry, markGridActive, matchesHotkey, matchesWithNewTab, pageKeyNames, rowKeyNames, useIsMac } from './gridHotkeys';
 import { usePageKeys, usePendingPageFocus } from './useGridKeyboard';
+import { useKnownRows } from './useKnownRows';
 import { FilterBuilderPanel } from './FilterBuilder';
 import { FilterChips } from './FilterChips';
 import {
@@ -707,6 +708,7 @@ export function DataGrid<T extends object>({
     }
     return String(record[rowKey]);
   }, [rowKey]);
+  const getKnownRows = useKnownRows(data, getRowKey);
 
   // Handle selection
   const handleRowSelection = useCallback((rowKey: string, checked: boolean) => {
@@ -826,9 +828,11 @@ export function DataGrid<T extends object>({
   }, [data, state.selectedRows, onSelectionChange, getRowKey]);
 
   // Handle bulk action execution
-  const handleBulkAction = useCallback((action: BulkAction) => {
+  const handleBulkAction = useCallback((action: BulkAction<T>) => {
     const execute = () => {
-      action.onClick(state.selectedRows);
+      action.onClick(state.selectedRows, getKnownRows(state.selectedRows));
+      // RULE RCT-35
+      if (action.keepSelection) return;
       setState(prev => ({ ...prev, selectedRows: [] }));
       onSelectionChange?.([]);
     };
@@ -844,7 +848,7 @@ export function DataGrid<T extends object>({
     } else {
       execute();
     }
-  }, [state.selectedRows, onSelectionChange, m.confirm, m.cancel]);
+  }, [state.selectedRows, getKnownRows, onSelectionChange, m.confirm, m.cancel]);
 
   // Render action buttons
   const renderActions = useCallback((record: T) => {

@@ -47,6 +47,7 @@ import { useGridHotkeys } from './GridHotkeysProvider';
 import { GridShortcutsDialog } from './GridShortcutsDialog';
 import { MODIFIER_KEYS, formatHotkey, isRowControl, isTextEntry, markGridActive, matchesHotkey, matchesWithNewTab, pageKeyNames, rowKeyNames, useIsMac } from './gridHotkeys';
 import { usePageKeys, usePendingPageFocus } from './useGridKeyboard';
+import { useKnownRows } from './useKnownRows';
 import { countConditions, emptyGroup, parseFilter, pruneFilter, serializeFilter } from './filterTree';
 import type {
   BulkAction,
@@ -337,6 +338,7 @@ export function CardDataGrid<T extends object>({
     },
     [rowKey]
   );
+  const getKnownRows = useKnownRows(data, getRowKey);
 
   const applyStateToParent = useCallback(
     (nextFilters: FilterCondition[], nextOperator: LogicalOperator, nextSort: SortCondition[]) => {
@@ -441,9 +443,11 @@ export function CardDataGrid<T extends object>({
   );
 
   const handleBulkAction = useCallback(
-    (action: BulkAction) => {
+    (action: BulkAction<T>) => {
       const execute = () => {
-        action.onClick(internalSelection);
+        action.onClick(internalSelection, getKnownRows(internalSelection));
+        // RULE RCT-35
+        if (action.keepSelection) return;
         setInternalSelection([]);
         onSelectionChange?.([]);
       };
@@ -460,7 +464,7 @@ export function CardDataGrid<T extends object>({
         execute();
       }
     },
-    [internalSelection, onSelectionChange, m.confirm, m.cancel]
+    [internalSelection, getKnownRows, onSelectionChange, m.confirm, m.cancel]
   );
 
   const renderFieldValue = useCallback(
