@@ -446,6 +446,8 @@ export function CardDataGrid<T extends object>({
     (action: BulkAction<T>) => {
       const execute = () => {
         action.onClick(internalSelection, getKnownRows(internalSelection));
+        // RULE RCT-35
+        if (action.keepSelection) return;
         setInternalSelection([]);
         onSelectionChange?.([]);
       };

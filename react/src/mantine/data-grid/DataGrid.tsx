@@ -831,6 +831,8 @@ export function DataGrid<T extends object>({
   const handleBulkAction = useCallback((action: BulkAction<T>) => {
     const execute = () => {
       action.onClick(state.selectedRows, getKnownRows(state.selectedRows));
+      // RULE RCT-35
+      if (action.keepSelection) return;
       setState(prev => ({ ...prev, selectedRows: [] }));
       onSelectionChange?.([]);
     };

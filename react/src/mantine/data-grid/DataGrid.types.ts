@@ -91,6 +91,8 @@ export interface BulkAction<T = unknown> {
   color?: string;
   // `selectedRows` holds the selected rows from every page the grid has shown, not only the current one.
   onClick: (selectedKeys: string[], selectedRows: T[]) => void;
+  // For an action that opens a dialog: the grid keeps the selection, so cancelling loses nothing. The app clears it when the work is done.
+  keepSelection?: boolean;
   confirm?: {
     title: string;
     content: string;
