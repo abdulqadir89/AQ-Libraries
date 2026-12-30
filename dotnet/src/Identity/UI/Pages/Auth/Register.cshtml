@@ -185,6 +185,12 @@
 })();
 </script>
 
+@if (options.Value.Google != null)
+{
+    <partial name="_Divider" />
+    <partial name="_GoogleButton" model="Model.ReturnUrl" />
+}
+
 <p class="text-sm text-center text-slate-500 dark:text-slate-400 mt-6">
     @L["Already have an account?"]
     <a href="/auth/login@(!string.IsNullOrEmpty(Model.ReturnUrl) ? "?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl) : "")" class="font-medium text-slate-900 dark:text-white hover:underline">@L["Sign in"]</a>
