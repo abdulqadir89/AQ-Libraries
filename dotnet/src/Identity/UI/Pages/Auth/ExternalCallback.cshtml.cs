@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Options;
+using AQ.Identity.Core.Configuration;
 using AQ.Identity.Core.Entities;
 
 namespace AQ.Identity.UI.Pages.Auth;
@@ -13,11 +15,14 @@ public class ExternalCallbackModel : PageModel
 
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IOptions<AqIdentityOptions> _options;
 
     public ExternalCallbackModel(
         SignInManager<ApplicationUser> signInManager,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IOptions<AqIdentityOptions> options)
     {
+        _options = options;
         _signInManager = signInManager;
         _userManager = userManager;
     }
@@ -27,7 +32,7 @@ public class ExternalCallbackModel : PageModel
         var result = await HttpContext.AuthenticateAsync(IdentityConstants.ExternalScheme);
         if (!result.Succeeded)
         {
-            return RedirectToPage("/Auth/Login", new { error = "external_auth_failed" });
+            return RedirectToPage("/Auth/Login", new { error = "external_auth_failed", returnUrl });
         }
 
         var externalPrincipal = result.Principal;
@@ -39,12 +44,12 @@ public class ExternalCallbackModel : PageModel
 
         if (string.IsNullOrEmpty(email))
         {
-            return RedirectToPage("/Auth/Login", new { error = "no_email" });
+            return RedirectToPage("/Auth/Login", new { error = "no_email", returnUrl });
         }
 
         if (string.IsNullOrEmpty(providerKey))
         {
-            return RedirectToPage("/Auth/Login", new { error = "invalid_external_id" });
+            return RedirectToPage("/Auth/Login", new { error = "invalid_external_id", returnUrl });
         }
 
         // Prefer the stored provider link over email matching: a user may have changed
@@ -56,7 +61,7 @@ public class ExternalCallbackModel : PageModel
         {
             if (!user.IsActive)
             {
-                return RedirectToPage("/Auth/Login", new { error = "account_disabled" });
+                return RedirectToPage("/Auth/Login", new { error = "account_disabled", returnUrl });
             }
 
             if (await _userManager.IsLockedOutAsync(user))
@@ -75,13 +80,13 @@ public class ExternalCallbackModel : PageModel
                 // controls an unverified address could take over the local account.
                 if (!isEmailVerified)
                 {
-                    return RedirectToPage("/Auth/Login", new { error = "email_not_verified" });
+                    return RedirectToPage("/Auth/Login", new { error = "email_not_verified", returnUrl });
                 }
 
                 var addResult = await _userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, providerKey, GoogleProvider));
                 if (!addResult.Succeeded)
                 {
-                    return RedirectToPage("/Auth/Login", new { error = "external_auth_failed" });
+                    return RedirectToPage("/Auth/Login", new { error = "external_auth_failed", returnUrl });
                 }
 
                 // The provider vouched for the address, so a still-unconfirmed password
@@ -101,14 +106,14 @@ public class ExternalCallbackModel : PageModel
             var createResult = await _userManager.CreateAsync(user);
             if (!createResult.Succeeded)
             {
-                return RedirectToPage("/Auth/Login", new { error = "user_creation_failed" });
+                return RedirectToPage("/Auth/Login", new { error = "user_creation_failed", returnUrl });
             }
 
             var addResult = await _userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, providerKey, GoogleProvider));
             if (!addResult.Succeeded)
             {
                 await _userManager.DeleteAsync(user);
-                return RedirectToPage("/Auth/Login", new { error = "user_creation_failed" });
+                return RedirectToPage("/Auth/Login", new { error = "user_creation_failed", returnUrl });
             }
         }
 
@@ -123,6 +128,9 @@ public class ExternalCallbackModel : PageModel
             return LocalRedirect(returnUrl);
         }
 
-        return RedirectToPage("/Apps/Index");
+        // RULE IDU-5
+        // ADR: no return address means the app never started this sign-in, so send the person to the app
+        var appUrl = ExternalSignInLinks.AppUrl(_options.Value);
+        return appUrl is null ? RedirectToPage("/Apps/Index") : Redirect(appUrl);
     }
 }
